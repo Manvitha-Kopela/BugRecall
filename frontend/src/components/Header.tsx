@@ -1,4 +1,5 @@
 import "./Header.css";
+import { Bug } from "lucide-react";
 
 interface HeaderProps {
   onNewSession?: () => void;
@@ -8,7 +9,9 @@ export default function Header({ onNewSession }: HeaderProps) {
   return (
     <header className="header">
       <div className="header-left">
-        <div className="logo">🐞</div>
+        <div className="logo" style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <Bug size={18} color="var(--accent)" />
+        </div>
 
         <div>
           <h1 className="title">BugRecall</h1>

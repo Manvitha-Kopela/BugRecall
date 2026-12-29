@@ -1,44 +1,49 @@
-import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
-import Dashboard from "./pages/Dashboard";
-import BugSessionPage from "./pages/BugSessionPage";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { AuthProvider } from "./context/AuthContext";
+import ProtectedRoute from "./components/ProtectedRoute";
+import AppLayout from "./layouts/AppLayout";
 
-function Header() {
-  return (
-    <header
-      style={{
-        borderBottom: "1px solid var(--border)",
-        padding: "18px 32px",
-        display: "flex",
-        alignItems: "center",
-        gap: 10,
-      }}
-    >
-      <Link to="/" style={{ display: "flex", alignItems: "center", gap: 10 }}>
-        <div
-          style={{
-            width: 8,
-            height: 8,
-            borderRadius: "50%",
-            background: "var(--teal)",
-            boxShadow: "0 0 8px var(--teal)",
-          }}
-        />
-        <span style={{ fontFamily: "var(--font-mono)", fontSize: 15, letterSpacing: -0.3 }}>
-          BugRecall
-        </span>
-      </Link>
-    </header>
-  );
-}
+// Pages
+import LandingPage from "./pages/LandingPage";
+import LoginPage from "./pages/LoginPage";
+import SignupPage from "./pages/SignupPage";
+import Dashboard from "./pages/Dashboard";
+import DebugWorkspace from "./pages/DebugWorkspace";
+import BugMemoryPage from "./pages/BugMemoryPage";
+import BugDetailPage from "./pages/BugDetailPage";
+import ProgressPage from "./pages/ProgressPage";
+import ProfilePage from "./pages/ProfilePage";
 
 export default function App() {
   return (
     <BrowserRouter>
-      <Header />
-      <Routes>
-        <Route path="/" element={<Dashboard />} />
-        <Route path="/sessions/:id" element={<BugSessionPage />} />
-      </Routes>
+      <AuthProvider>
+        <Routes>
+          {/* Public routes */}
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/signup" element={<SignupPage />} />
+
+          {/* Protected routes — wrapped in AppLayout */}
+          <Route
+            element={
+              <ProtectedRoute>
+                <AppLayout />
+              </ProtectedRoute>
+            }
+          >
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/debug" element={<DebugWorkspace />} />
+            <Route path="/memory" element={<BugMemoryPage />} />
+            <Route path="/memory/:id" element={<BugDetailPage />} />
+            <Route path="/progress" element={<ProgressPage />} />
+            <Route path="/profile" element={<ProfilePage />} />
+          </Route>
+
+          {/* Fallback */}
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </AuthProvider>
     </BrowserRouter>
   );
 }

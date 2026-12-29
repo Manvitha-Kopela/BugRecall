@@ -46,10 +46,10 @@ export default function SessionCard({ session }: Props) {
               style={{
                 margin: 0,
                 color: "white",
-                fontSize: "20px",
+                fontSize: "18px",
               }}
             >
-              🐞 {session.title}
+              {session.title}
             </h2>
 
             <p
@@ -59,7 +59,7 @@ export default function SessionCard({ session }: Props) {
                 marginBottom: "6px",
               }}
             >
-              📁 {session.project}
+              Project: {session.project}
             </p>
 
             <small

@@ -28,7 +28,7 @@ export default function Sidebar({ sessions }: Props) {
   return (
     <aside className="sidebar">
       <div className="sidebar-header">
-        <h3>🐞 Bug Sessions</h3>
+        <h3>Bug Sessions</h3>
       </div>
 
       <SearchBar

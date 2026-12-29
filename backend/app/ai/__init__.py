@@ -1,9 +1,12 @@
 """
-Gemini wrapper — turns memory retrieved from Cognee + the dev's
-question into a grounded, memory-aware answer.
+AI module: Gemini wrapper (legacy ask_claude kept for chat.py compat) + new provider.
+
+The original ask_claude function is preserved so that chat.py requires zero changes.
+The new GeminiProvider / get_ai_provider are used by the bugs router.
 """
 import os
 import httpx
+from app.ai.provider import GeminiProvider, AIProvider, BugAnalysis, get_ai_provider
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 GEMINI_URL = (
@@ -24,7 +27,7 @@ Rules:
 
 
 async def ask_claude(memory_context: str, question: str) -> str:
-    """Name kept as ask_claude so chat.py doesn't need changes."""
+    """Legacy function kept for chat.py compatibility. Uses Gemini under the hood."""
     if not GEMINI_API_KEY:
         raise RuntimeError("GEMINI_API_KEY is not set")
 
@@ -46,3 +49,6 @@ Developer's question:
         resp.raise_for_status()
         data = resp.json()
         return data["candidates"][0]["content"]["parts"][0]["text"]
+
+
+__all__ = ["ask_claude", "GeminiProvider", "AIProvider", "BugAnalysis", "get_ai_provider"]

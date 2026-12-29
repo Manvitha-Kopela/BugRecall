@@ -14,7 +14,7 @@ export default function SidebarItem({ session }: Props) {
       className="sidebar-item"
     >
       <div className="sidebar-item-title">
-        🐞 {session.title}
+        {session.title}
       </div>
 
       <div className="sidebar-item-project">

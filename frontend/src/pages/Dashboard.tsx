@@ -1,149 +1,207 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
-import type { BugSession } from "../types";
-import StatusPill from "../components/StatusPill";
-import Header from "../components/Header";
-import SessionCard from "../components/SessionCard";
+import { useAuth } from "../context/AuthContext";
+import type { DashboardStats } from "../types";
+import StatsCard from "../components/StatsCard";
+import BugCard from "../components/BugCard";
+import LoadingSpinner from "../components/LoadingSpinner";
+import EmptyState from "../components/EmptyState";
+import { Plus, ArrowRight, Terminal } from "lucide-react";
+
 export default function Dashboard() {
-  const [sessions, setSessions] = useState<BugSession[]>([]);
+  const { student } = useAuth();
+  const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
-  const [showForm, setShowForm] = useState(false);
-  const [title, setTitle] = useState("");
-  const [project, setProject] = useState("");
-  const [description, setDescription] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  const load = () => {
-    setLoading(true);
-    api
-      .listSessions()
-      .then(setSessions)
-      .catch((e) => setError(e.message))
-      .finally(() => setLoading(false));
-  };
+  useEffect(() => {
+    api.bugs
+      .listStats()
+      .then((s) => {
+        setStats(s);
+        setLoading(false);
+      })
+      .catch((err) => {
+        setError(err.message);
+        setLoading(false);
+      });
+  }, []);
 
-  useEffect(load, []);
+  if (loading) {
+    return (
+      <div style={{ display: "flex", justifyContent: "center", paddingTop: 80 }}>
+        <LoadingSpinner size={24} />
+      </div>
+    );
+  }
 
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!title.trim() || !project.trim()) return;
-    try {
-      await api.createSession({ title, project, description: description || undefined });
-      setTitle("");
-      setProject("");
-      setDescription("");
-      setShowForm(false);
-      load();
-    } catch (err) {
-      setError((err as Error).message);
-    }
-  };
+  if (error) {
+    return (
+      <div
+        style={{
+          background: "var(--error-dim)",
+          border: "1px solid var(--error-border)",
+          borderRadius: "var(--radius-card)",
+          padding: "16px 20px",
+          color: "var(--error)",
+          fontSize: 13,
+        }}
+      >
+        Failed to load dashboard: {error}
+      </div>
+    );
+  }
+
+  const hasData = stats && stats.total_bugs > 0;
+  const firstName = student?.name ? student.name.split(" ")[0] : "Student";
+  const solvedCount = stats?.recent_bugs.filter((b) => b.status === "solved").length ?? 0;
 
   return (
-    <div
-    style={{
-      maxWidth: 1100,
-      margin: "0 auto",
-      padding: "32px",
-      background: "#0F172A",
-      minHeight: "100vh",
-    }}
-  >
-    <Header onNewSession={() => setShowForm((s) => !s)} />
-
-
-      {showForm && (
-        <form
-          onSubmit={handleCreate}
-          style={{
-            background: "var(--surface)",
-            border: "1px solid var(--border)",
-            borderRadius: "var(--radius)",
-            padding: 20,
-            marginBottom: 28,
-            display: "flex",
-            flexDirection: "column",
-            gap: 12,
-          }}
-        >
-          <input
-            placeholder="Title — e.g. Login redirect loop"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            style={inputStyle}
-            autoFocus
-          />
-          <input
-            placeholder="Project — e.g. BugRecall"
-            value={project}
-            onChange={(e) => setProject(e.target.value)}
-            style={inputStyle}
-          />
-          <textarea
-            placeholder="Description (optional)"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            rows={3}
-            style={{ ...inputStyle, resize: "vertical", fontFamily: "var(--font-ui)" }}
-          />
-          <button
-            type="submit"
+    <div style={{ display: "flex", flexDirection: "column", gap: 32 }}>
+      {/* Header section */}
+      <div
+        style={{
+          display: "flex",
+          alignItems: "flex-start",
+          justifyContent: "space-between",
+          flexWrap: "wrap",
+          gap: 16,
+        }}
+      >
+        <div>
+          <h1
             style={{
-              alignSelf: "flex-start",
-              background: "var(--teal)",
-              color: "#04201D",
-              border: "none",
-              borderRadius: "var(--radius-sm)",
-              padding: "8px 14px",
-              fontSize: 13,
-              fontWeight: 600,
-              cursor: "pointer",
+              margin: 0,
+              fontSize: 20,
+              fontWeight: 700,
+              color: "var(--text)",
+              letterSpacing: -0.2,
             }}
           >
-            Create session
-          </button>
-        </form>
-      )}
+            Welcome back, {firstName}
+          </h1>
+          <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--text-secondary)" }}>
+            Review your debugging history or start a new debugging session.
+          </p>
+        </div>
 
-      {error && <div style={{ color: "var(--red)", fontSize: 13, marginBottom: 16 }}>{error}</div>}
-
-      {loading ? (
-        <div style={{ color: "var(--text-muted)", fontSize: 13 }}>Loading…</div>
-      ) : sessions.length === 0 ? (
-        <div
+        <Link
+          to="/debug"
           style={{
-            border: "1px dashed var(--border-strong)",
-            borderRadius: "var(--radius)",
-            padding: 40,
-            textAlign: "center",
-            color: "var(--text-muted)",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+            background: "var(--accent)",
+            color: "#0D0F12",
+            fontWeight: 600,
+            fontSize: 12.5,
+            padding: "8px 14px",
+            borderRadius: "var(--radius-btn)",
+            textDecoration: "none",
+            transition: "background-color 150ms ease",
+          }}
+          onMouseEnter={(e) => {
+            (e.currentTarget as HTMLElement).style.backgroundColor = "var(--accent-hover)";
+          }}
+          onMouseLeave={(e) => {
+            (e.currentTarget as HTMLElement).style.backgroundColor = "var(--accent)";
           }}
         >
-          <div style={{ fontSize: 14, marginBottom: 4 }}>No cases yet.</div>
-          <div style={{ fontSize: 13 }}>Open your first bug session to start building memory.</div>
-        </div>
-      ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          {sessions.map((s) => (
-            <SessionCard
-    key={s.id}
-    session={s}
-/>
+          <Plus size={14} strokeWidth={2.5} />
+          <span>New Debug Session</span>
+        </Link>
+      </div>
 
-          ))}
+      {/* Real Statistics Grid (Value-First Hierarchy) */}
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+          gap: 12,
+        }}
+      >
+        <StatsCard
+          value={solvedCount}
+          label="Bugs solved"
+        />
+        <StatsCard
+          value={stats?.total_sessions ?? 0}
+          label="Debugging sessions"
+        />
+        <StatsCard
+          value={stats?.recalled_bugs ?? 0}
+          label="Bugs recalled"
+          sub="Matched with previous debugging experiences"
+          isRecallFeature={true}
+        />
+        <StatsCard
+          value={stats?.most_common_error || "None"}
+          label="Most frequent error"
+        />
+      </div>
+
+      {/* Recent Debugging Sessions */}
+      <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between" }}>
+          <div>
+            <h2 style={{ margin: 0, fontSize: 14, fontWeight: 600, color: "var(--text)" }}>
+              Recent debugging sessions
+            </h2>
+            <div style={{ fontSize: 12.5, color: "var(--text-muted)", marginTop: 2 }}>
+              Your latest debugging experiences.
+            </div>
+          </div>
+
+          {hasData && (
+            <Link
+              to="/memory"
+              style={{
+                fontSize: 12.5,
+                color: "var(--accent)",
+                textDecoration: "none",
+                fontWeight: 500,
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 4,
+              }}
+            >
+              <span>View all memory</span>
+              <ArrowRight size={13} />
+            </Link>
+          )}
         </div>
-      )}
+
+        {!hasData ? (
+          /* Honest Empty State for New Students */
+          <EmptyState
+            icon={Terminal}
+            title="No debugging sessions yet."
+            description="Submit your first bug to start building your debugging memory."
+            action={
+              <Link
+                to="/debug"
+                className="btn btn-secondary"
+                style={{ fontSize: 12.5 }}
+              >
+                Open Debug Workspace
+              </Link>
+            }
+          />
+        ) : (
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))",
+              gap: 12,
+            }}
+          >
+            {stats!.recent_bugs.slice(0, 6).map((bug) => (
+              <BugCard key={bug.id} bug={bug} />
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
-
-const inputStyle: React.CSSProperties = {
-  background: "var(--bg)",
-  border: "1px solid var(--border-strong)",
-  borderRadius: "var(--radius-sm)",
-  padding: "9px 12px",
-  color: "var(--text)",
-  fontSize: 13,
-  outline: "none",
-};
